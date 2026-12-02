@@ -110,6 +110,44 @@ var (
 	errNotModified = s3err.GetAPIError(s3err.ErrNotModified)
 )
 
+// IsValidRange reports whether rng is a single byte range: bytes=first-last,
+// bytes=first- or bytes=-suffix
+func IsValidRange(rng string) bool {
+	spec, ok := strings.CutPrefix(rng, "bytes=")
+	if !ok {
+		return false
+	}
+	first, last, ok := strings.Cut(spec, "-")
+	if !ok || first == "" && last == "" {
+		return false
+	}
+
+	var start, end int64
+	var err error
+	if first != "" {
+		start, err = parseRangeOffset(first)
+		if err != nil {
+			return false
+		}
+	}
+	if last != "" {
+		end, err = parseRangeOffset(last)
+		if err != nil {
+			return false
+		}
+	}
+
+	return first == "" || last == "" || start <= end
+}
+
+// parseRangeOffset parses an offset of a byte range, which is digits only
+func parseRangeOffset(s string) (int64, error) {
+	if strings.TrimLeft(s, "0123456789") != "" {
+		return 0, strconv.ErrSyntax
+	}
+	return strconv.ParseInt(s, 10, 64)
+}
+
 // ParseObjectRange parses input range header and returns startoffset, length, isValid
 // and error. If no endoffset specified, then length is set to the object size
 // for invalid inputs, it returns isValid=false and error=nil
@@ -488,10 +526,16 @@ func md5String(data []byte) string {
 // upload completes. It records the uploadId and the cumulative byte offsets
 // of each part: parts[i] = sum of sizes of parts 1..i+1. This allows O(1)
 // total size lookup (parts[last]) and O(1) part-start/size derivation for
-// GetObject/HeadObject part-number requests.
+// GetObject/HeadObject part-number requests. NonConsecutive is set when the
+// upload was completed with part numbers other than 1..len(parts), which
+// the offsets alone can't tell. ETags holds the ETag each part was uploaded
+// with, for GetPart: it's optional, and left out where the metadata is
+// stored with a size limit it wouldn't fit in.
 type MpUploadMetadata struct {
-	UploadID string  `json:"uploadId"`
-	Parts    []int64 `json:"parts"`
+	UploadID       string   `json:"uploadId"`
+	Parts          []int64  `json:"parts"`
+	NonConsecutive bool     `json:"nonConsecutive,omitempty"`
+	ETags          []string `json:"etags,omitempty"`
 }
 
 // MarshalMpUploadMetadata returns a compressed representation of multipart
