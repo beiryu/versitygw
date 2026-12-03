@@ -259,6 +259,7 @@ func TestHeadObject(ts *TestState) {
 	ts.Run(HeadObject_zero_len_with_range)
 	ts.Run(HeadObject_dir_with_range)
 	ts.Run(HeadObject_conditional_reads)
+	ts.Run(HeadObject_conditional_reads_date_formats)
 	ts.Run(HeadObject_not_modified_headers)
 	//TODO: remove the condition after implementing checksums in azure
 	if !ts.conf.azureTests {
@@ -305,6 +306,7 @@ func TestGetObject(ts *TestState) {
 	ts.Run(GetObject_invalid_parent)
 	ts.Sync(GetObject_large_object)
 	ts.Run(GetObject_conditional_reads)
+	ts.Run(GetObject_conditional_reads_date_formats)
 	ts.Run(GetObject_not_modified_headers)
 	//TODO: remove the condition after implementing checksums in azure
 	if !ts.conf.azureTests {
@@ -404,6 +406,8 @@ func TestDeleteObject(ts *TestState) {
 	ts.Run(DeleteObject_conditional_wildcard)
 	ts.Run(DeleteObject_conditional_non_existing_object)
 	ts.Run(DeleteObject_conditional_with_version_id)
+	ts.Run(DeleteObject_conditional_date_formats)
+	ts.Run(DeleteObject_conditional_invalid_values)
 	ts.Run(DeleteObject_success)
 	ts.Run(DeleteObject_success_status_code)
 	ts.Run(DeleteObject_incorrect_expected_bucket_owner)
@@ -452,6 +456,7 @@ func TestCopyObject(ts *TestState) {
 	ts.Run(CopyObject_with_legal_hold)
 	ts.Run(CopyObject_with_retention_lock)
 	ts.Run(CopyObject_conditional_reads)
+	ts.Run(CopyObject_conditional_reads_date_formats)
 	ts.Run(CopyObject_conditional_writes)
 	ts.Run(CopyObject_conditional_writes_precedence)
 	ts.Run(CopyObject_object_acl_not_supported)
@@ -574,6 +579,7 @@ func TestUploadPartCopy(ts *TestState) {
 		ts.Run(UploadPartCopy_should_not_copy_the_checksum)
 		ts.Run(UploadPartCopy_should_calculate_the_checksum)
 		ts.Run(UploadPartCopy_conditional_reads)
+		ts.Run(UploadPartCopy_conditional_reads_date_formats)
 	}
 	ts.Run(UploadPartCopy_incorrect_source_bucket_expected_owner)
 	ts.Run(UploadPartCopy_non_empty_body)
@@ -629,6 +635,8 @@ func TestAbortMultipartUpload(ts *TestState) {
 	ts.Run(AbortMultipartUpload_success)
 	ts.Run(AbortMultipartUpload_success_status_code)
 	ts.Run(AbortMultipartUpload_if_match_initiated_time)
+	ts.Run(AbortMultipartUpload_if_match_initiated_time_date_formats)
+	ts.Run(AbortMultipartUpload_if_match_initiated_time_invalid_date_first)
 }
 
 func TestCompleteMultipartUpload(ts *TestState) {
@@ -3363,6 +3371,7 @@ func GetIntTests() IntTests {
 		"HeadObject_zero_len_with_range":                                                   HeadObject_zero_len_with_range,
 		"HeadObject_dir_with_range":                                                        HeadObject_dir_with_range,
 		"HeadObject_conditional_reads":                                                     HeadObject_conditional_reads,
+		"HeadObject_conditional_reads_date_formats":                                        HeadObject_conditional_reads_date_formats,
 		"HeadObject_not_modified_headers":                                                  HeadObject_not_modified_headers,
 		"HeadObject_not_enabled_checksum_mode":                                             HeadObject_not_enabled_checksum_mode,
 		"HeadObject_checksums":                                                             HeadObject_checksums,
@@ -3396,6 +3405,7 @@ func GetIntTests() IntTests {
 		"GetObject_invalid_parent":                                                         GetObject_invalid_parent,
 		"GetObject_large_object":                                                           GetObject_large_object,
 		"GetObject_conditional_reads":                                                      GetObject_conditional_reads,
+		"GetObject_conditional_reads_date_formats":                                         GetObject_conditional_reads_date_formats,
 		"GetObject_not_modified_headers":                                                   GetObject_not_modified_headers,
 		"GetObject_not_enabled_checksum_mode":                                              GetObject_not_enabled_checksum_mode,
 		"GetObject_checksums":                                                              GetObject_checksums,
@@ -3469,6 +3479,8 @@ func GetIntTests() IntTests {
 		"DeleteObject_conditional_wildcard":                                                DeleteObject_conditional_wildcard,
 		"DeleteObject_conditional_non_existing_object":                                     DeleteObject_conditional_non_existing_object,
 		"DeleteObject_conditional_with_version_id":                                         DeleteObject_conditional_with_version_id,
+		"DeleteObject_conditional_date_formats":                                            DeleteObject_conditional_date_formats,
+		"DeleteObject_conditional_invalid_values":                                          DeleteObject_conditional_invalid_values,
 		"DeleteObject_name_too_long":                                                       DeleteObject_name_too_long,
 		"CopyObject_overwrite_same_dir_object":                                             CopyObject_overwrite_same_dir_object,
 		"CopyObject_overwrite_same_file_object":                                            CopyObject_overwrite_same_file_object,
@@ -3523,6 +3535,7 @@ func GetIntTests() IntTests {
 		"CopyObject_with_legal_hold":                                                       CopyObject_with_legal_hold,
 		"CopyObject_with_retention_lock":                                                   CopyObject_with_retention_lock,
 		"CopyObject_conditional_reads":                                                     CopyObject_conditional_reads,
+		"CopyObject_conditional_reads_date_formats":                                        CopyObject_conditional_reads_date_formats,
 		"CopyObject_conditional_writes":                                                    CopyObject_conditional_writes,
 		"CopyObject_conditional_writes_precedence":                                         CopyObject_conditional_writes_precedence,
 		"CopyObject_object_acl_not_supported":                                              CopyObject_object_acl_not_supported,
@@ -3611,6 +3624,7 @@ func GetIntTests() IntTests {
 		"UploadPartCopy_greater_range_than_obj_size":                                       UploadPartCopy_greater_range_than_obj_size,
 		"UploadPartCopy_by_range_success":                                                  UploadPartCopy_by_range_success,
 		"UploadPartCopy_conditional_reads":                                                 UploadPartCopy_conditional_reads,
+		"UploadPartCopy_conditional_reads_date_formats":                                    UploadPartCopy_conditional_reads_date_formats,
 		"UploadPartCopy_incorrect_source_bucket_expected_owner":                            UploadPartCopy_incorrect_source_bucket_expected_owner,
 		"UploadPartCopy_non_empty_body":                                                    UploadPartCopy_non_empty_body,
 		"UploadPartCopy_should_copy_the_checksum":                                          UploadPartCopy_should_copy_the_checksum,
@@ -3652,6 +3666,8 @@ func GetIntTests() IntTests {
 		"AbortMultipartUpload_success":                                                     AbortMultipartUpload_success,
 		"AbortMultipartUpload_success_status_code":                                         AbortMultipartUpload_success_status_code,
 		"AbortMultipartUpload_if_match_initiated_time":                                     AbortMultipartUpload_if_match_initiated_time,
+		"AbortMultipartUpload_if_match_initiated_time_date_formats":                        AbortMultipartUpload_if_match_initiated_time_date_formats,
+		"AbortMultipartUpload_if_match_initiated_time_invalid_date_first":                  AbortMultipartUpload_if_match_initiated_time_invalid_date_first,
 		"CompletedMultipartUpload_non_existing_bucket":                                     CompletedMultipartUpload_non_existing_bucket,
 		"CompleteMultipartUpload_upload_id_path_traversal":                                 CompleteMultipartUpload_upload_id_path_traversal,
 		"CompleteMultipartUpload_malformed_upload_id":                                      CompleteMultipartUpload_malformed_upload_id,
